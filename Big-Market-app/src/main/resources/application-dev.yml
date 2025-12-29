@@ -41,3 +41,16 @@ logging:
   level:
     root: info
   config: classpath:logback-spring.xml
+redis:
+  sdk:
+    config:
+      host: 100.124.125.121
+      port: 16379
+      pool-size: 10 #连接池的最大连接数 表示客户端最多同时创建 10 个与 Redis 的连接
+      min-idle-size: 5 # 连接池的最小空闲连接数 即使没有请求 连接池也会保持至少五个空闲连接
+      idle-timeout: 30000 #如果一个空闲连接超过 30 秒没有被使用，连接池会自动关闭该连接，释放资源。
+      connect-timeout: 5000  #客户端尝试与 Redis 建立连接时，如果 5 秒内没成功（比如网络故障、Redis 服务不可用），就会抛出连接超时异常
+      retry-attempts: 3 #连接失败 / 操作失败时的 最大重试次数
+      retry-interval: 1000 #重试的 时间间隔（单位：毫秒，这里是 1 秒）。每次重试之间会等待 1 秒
+      ping-interval: 60000 # 连接的 保活检测间隔（单位：毫秒，这里是 60 秒）。客户端会每隔 60 秒主动给 Redis 发送 PING 命令，检测连接是否有效，避免使用失效的连接。
+      keep-alive: true #是否开启 TCP 长连接保活机制。开启后，操作系统会自动维护 TCP 连接的有效性，防止网络中间设备（如防火墙）断开空闲连接。
