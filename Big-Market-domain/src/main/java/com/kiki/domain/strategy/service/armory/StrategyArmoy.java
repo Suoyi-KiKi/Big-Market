@@ -1,8 +1,12 @@
 package com.kiki.domain.strategy.service.armory;
 
 import com.kiki.domain.strategy.model.entity.StrategyAwardEntity;
+import com.kiki.domain.strategy.model.entity.StrategyEntity;
+import com.kiki.domain.strategy.model.entity.StrategyRuleEntity;
 import com.kiki.domain.strategy.repository.IStrategyRepository;
 import com.kiki.types.common.Constants;
+import com.kiki.types.enums.ResponseCode;
+import com.kiki.types.exception.AppException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -19,17 +23,48 @@ public class StrategyArmoy implements IStrategyArmory{
 
     @Resource
     private IStrategyRepository repository;
+
+
+
     @Override
     public void assembleLotteryStrategy(Long strategyId) {
-        //1. 根据提供的策略id 去数据库的策略表中查询奖品信息（包括策略ID、奖品ID、奖品总数、奖品剩余、奖品概率）
+        // 根据提供的策略id 去数据库的策略表中查询奖品信息（包括策略ID、奖品ID、奖品总数、奖品剩余、奖品概率）
         List<StrategyAwardEntity> strategyAwardEntities = repository.queryStrategyAwardList(strategyId);
 
         if(strategyAwardEntities != null && strategyAwardEntities.isEmpty()) {
             log.warn("未查询到该策略ID下的奖品信息");
             return;
         }
+        assembleLotteryStrategy(String.valueOf(strategyId),strategyAwardEntities);
 
-        String strategyAwardKey = Constants.RedisKey.AWARD_KEY + strategyId;
+
+        //查询策略中是否配置了rule_weight ，配置了rule_weight 才能进行具体的规则配置
+        StrategyEntity strategyEntity = repository.queryStrategyEntityByStrategyId(strategyId);
+        String rule_weight = strategyEntity.getRuleWeigh();
+        if(rule_weight == null) return;
+
+
+        //然后去strategy_rule数据库中将对应的规则查询出来 5000:1001 1002 1003
+        StrategyRuleEntity strategyRuleEntity = repository.queryStrategyRule(strategyId,rule_weight);
+
+        if(strategyRuleEntity == null){
+            log.error(ResponseCode.STRATEGY_RULE_EIGHT_IS_NULL.getInfo());
+            throw new AppException(ResponseCode.STRATEGY_RULE_EIGHT_IS_NULL.getCode(),ResponseCode.STRATEGY_RULE_EIGHT_IS_NULL.getInfo());
+        }
+        Map<String, List<Integer>> ruleWeightValues = strategyRuleEntity.getRuleWeightValues();
+        Set<String> keys = ruleWeightValues.keySet();
+        for(String key:keys){
+            List<Integer> ruleValues = ruleWeightValues.get(key);
+            ArrayList<StrategyAwardEntity> strategyAwardEntitiesClone = new ArrayList<>(strategyAwardEntities);
+            strategyAwardEntitiesClone.removeIf(entity -> !ruleValues.contains(entity.getAwardId()));
+            assembleLotteryStrategy(String.valueOf(strategyId).concat("_").concat(key),strategyAwardEntitiesClone);
+        }
+
+    }
+
+
+    private void assembleLotteryStrategy(String key,List<StrategyAwardEntity> strategyAwardEntities){
+        String strategyAwardKey = key;
 
         for (StrategyAwardEntity awardEntity : strategyAwardEntities) {
             Integer awardId = awardEntity.getAwardId();
@@ -51,9 +86,12 @@ public class StrategyArmoy implements IStrategyArmory{
     }
 
     @Override
-    public Integer getRandomAwardId(Long strategyId) {
+    public Integer getRandomAwardId(Long StrategyId, String weight) {
+
+        String strategyConfigKey;
         // 1. 获取策略下的奖品配置
-        String strategyConfigKey =Constants.RedisKey.AWARD_KEY + strategyId;
+        if (null != weight)  strategyConfigKey = String.valueOf(StrategyId).concat("_").concat(weight.toString());
+        else strategyConfigKey = String.valueOf(StrategyId);
 
         Map<String, String> awardConfigMap = repository.getRedisMapByKey(strategyConfigKey);
         if (awardConfigMap == null || awardConfigMap.isEmpty()) {
@@ -90,8 +128,15 @@ public class StrategyArmoy implements IStrategyArmory{
 
         // 理论上不会走到这里（兜底返回第一个有效奖品）
         return awardRateMap.keySet().iterator().next();
-
     }
+
+    @Override
+    public Integer getRandomAwardId(Long strategyId) {
+       return getRandomAwardId(strategyId,null);
+    }
+
+
+
 
     private static Map<Integer, BigDecimal> getIntegerBigDecimalMap(Map<String, String> awardConfigMap) {
         Map<Integer, BigDecimal> awardRateMap = new HashMap<>();

@@ -9,4 +9,6 @@ public interface IStrategyArmory {
 
     //根据策略ID返回一个奖品ID
     Integer getRandomAwardId(Long StrategyId);
+
+    Integer getRandomAwardId(Long StrategyId,String weight);
 }

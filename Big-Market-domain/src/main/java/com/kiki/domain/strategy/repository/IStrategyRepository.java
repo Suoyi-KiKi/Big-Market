@@ -5,6 +5,8 @@ package com.kiki.domain.strategy.repository;
 //实现让 infrastructure 去做 依赖倒置
 
 import com.kiki.domain.strategy.model.entity.StrategyAwardEntity;
+import com.kiki.domain.strategy.model.entity.StrategyEntity;
+import com.kiki.domain.strategy.model.entity.StrategyRuleEntity;
 
 import java.util.List;
 import java.util.Map;
@@ -17,5 +19,8 @@ public interface IStrategyRepository {
 
     Map<String,String> getRedisMapByKey(String key);
 
+    StrategyEntity queryStrategyEntityByStrategyId(Long StrategyId);
+
+    StrategyRuleEntity queryStrategyRule(Long strategyId, String ruleModel);
 
 }

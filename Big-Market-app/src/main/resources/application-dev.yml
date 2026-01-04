@@ -17,7 +17,7 @@ spring:
   datasource:
     username: root
     password: 123456
-    url: jdbc:mysql://100.124.125.121:13306/big_market?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
+    url: jdbc:mysql://127.0.0.1:13306/big_market?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
     driver-class-name: com.mysql.cj.jdbc.Driver
   hikari:
     pool-name: Retail_HikariCP
@@ -44,7 +44,7 @@ logging:
 redis:
   sdk:
     config:
-      host: 100.124.125.121
+      host: 127.0.0.1
       port: 16379
       pool-size: 10 #连接池的最大连接数 表示客户端最多同时创建 10 个与 Redis 的连接
       min-idle-size: 5 # 连接池的最小空闲连接数 即使没有请求 连接池也会保持至少五个空闲连接

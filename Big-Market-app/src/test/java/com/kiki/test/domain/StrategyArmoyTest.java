@@ -20,8 +20,6 @@ public class StrategyArmoyTest {
     public void StrategyArmoryTest(){
         strategyArmory.assembleLotteryStrategy(100001L);
         for(int i = 0;i<100;i++)
-            System.out.println(strategyArmory.getRandomAwardId(100001L));
+            System.out.println(strategyArmory.getRandomAwardId(100001L,"4000:102,103,104,105"));
     }
-
-
 }

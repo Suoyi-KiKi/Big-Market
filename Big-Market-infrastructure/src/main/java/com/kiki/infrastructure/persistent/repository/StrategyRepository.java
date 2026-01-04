@@ -1,9 +1,15 @@
 package com.kiki.infrastructure.persistent.repository;
 
 import com.kiki.domain.strategy.model.entity.StrategyAwardEntity;
+import com.kiki.domain.strategy.model.entity.StrategyEntity;
+import com.kiki.domain.strategy.model.entity.StrategyRuleEntity;
 import com.kiki.domain.strategy.repository.IStrategyRepository;
 import com.kiki.infrastructure.persistent.dao.IStrategyAwardDao;
+import com.kiki.infrastructure.persistent.dao.IStrategyDao;
+import com.kiki.infrastructure.persistent.dao.IStrategyRuleDao;
+import com.kiki.infrastructure.persistent.po.Strategy;
 import com.kiki.infrastructure.persistent.po.StrategyAward;
+import com.kiki.infrastructure.persistent.po.StrategyRule;
 import com.kiki.infrastructure.persistent.redis.IRedisService;
 import com.kiki.types.common.Constants;
 import org.springframework.stereotype.Repository;
@@ -13,6 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static com.kiki.types.common.Constants.RedisKey.STRATEGY_KEY;
+
 @Repository
 public class StrategyRepository implements IStrategyRepository {
 
@@ -20,6 +28,11 @@ public class StrategyRepository implements IStrategyRepository {
     private IStrategyAwardDao strategyAwardDao;
     @Resource
     private IRedisService redisService;
+    @Resource
+    private IStrategyDao strategyDao;
+
+    @Resource
+    private IStrategyRuleDao strategyRuleDao;
 
 
     @Override
@@ -62,5 +75,39 @@ public class StrategyRepository implements IStrategyRepository {
         return redisService.getMap(key);
     }
 
+    //将策略查询出来
+    @Override
+    public StrategyEntity queryStrategyEntityByStrategyId(Long strategyId) {
+
+        String cacheKey = STRATEGY_KEY+strategyId;
+        StrategyEntity strategyEntity = redisService.getValue(cacheKey);
+        if (null != strategyEntity) return strategyEntity;
+        Strategy strategy = strategyDao.queryStrategyByStrategyId(strategyId);
+        strategyEntity = StrategyEntity.builder()
+                .strategyId(strategy.getStrategyId())
+                .strategyDesc(strategy.getStrategyDesc())
+                .ruleModels(strategy.getRuleModels())
+                .build();
+        redisService.setValue(cacheKey,strategyEntity);
+        return strategyEntity;
+    }
+
+    @Override
+    public StrategyRuleEntity queryStrategyRule(Long strategyId, String ruleModel) {
+        StrategyRule strategyRuleReq = new StrategyRule();
+        strategyRuleReq.setStrategyId(strategyId);
+        strategyRuleReq.setRuleModel(ruleModel);
+        StrategyRule strategyRuleRes = strategyRuleDao.queryStrategyRule(strategyRuleReq);
+        return StrategyRuleEntity.builder()
+                .strategyId(strategyRuleRes.getStrategyId())
+                .awardId(strategyRuleRes.getAwardId())
+                .ruleType(strategyRuleRes.getRuleType())
+                .ruleModel(strategyRuleRes.getRuleModel())
+                .ruleValue(strategyRuleRes.getRuleValue())
+                .ruleDesc(strategyRuleRes.getRuleDesc())
+                .build();
+
+
+    }
 
 }
